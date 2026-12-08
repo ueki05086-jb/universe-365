@@ -228,7 +228,7 @@
     gap: 7px;
     padding: 4px 10px;
     border-radius: 99px;
-    background: rgba(14, 13, 16, 0.58);
+    background: rgba(14, 13, 16, 0.64);
     backdrop-filter: blur(6px);
     color: rgba(255, 255, 255, 0.92);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -236,7 +236,7 @@
     letter-spacing: 0.08em;
     cursor: pointer;
     border: 1px solid rgba(255, 255, 255, 0.16);
-    transition: border-color 0.2s ease, transform 0.2s ease;
+    transition: border-color 0.2s ease;
   }
 
   .temp-pulse:hover {
@@ -244,7 +244,7 @@
   }
 
   body.mode-morning .temp-pulse {
-    background: rgba(250, 248, 243, 0.8);
+    background: rgba(250, 248, 243, 0.84);
     color: rgba(36, 34, 36, 0.88);
     border-color: rgba(0, 0, 0, 0.1);
   }
@@ -349,7 +349,7 @@
     -webkit-appearance: none;
     appearance: none;
     width: 100%;
-    height: 3px;
+    height: 4px;
     background: rgba(128, 124, 120, 0.3);
     border-radius: 99px;
     outline: none;
@@ -359,8 +359,8 @@
   input[type="range"].seek-bar::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 10px;
-    height: 10px;
+    width: 11px;
+    height: 11px;
     border-radius: 50%;
     background: var(--text-main);
     border: 2px solid var(--accent-pink);
@@ -492,7 +492,7 @@
 
       <div class="temp-pulse" id="stageIndicator" title="展開ステージ表示（クリックで手動切替テスト可）">
         <span class="pulse-dot" id="pulseDot"></span>
-        <span id="tempReadout">36.5℃ // I. CHAOS</span>
+        <span id="tempReadout">36.5℃ // 0.0s // I. CHAOS</span>
       </div>
     </div>
   </div>
@@ -546,24 +546,23 @@
   'use strict';
 
   // =========================================================================
-  // ★ 決め打ち楽曲＆タイムライン設定（秒単位でタイミング微調整が可能）
+  // ★ 決め打ち楽曲＆タイムライン設定（プレビューでもGitHub公開でも共通動作）
   // =========================================================================
   const PRESET_TRACK = {
     title: '36.5℃の宇宙',
-    url: './music.mp3',
+    url: 'https://ueki05086-jb.github.io/universe-365/music.mp3',
     loop: true
   };
 
-  // 楽曲のタイムライン（秒）
+  // タイムライン（秒単位）— 必要に応じて秒数を微調整できます
   const TIMELINE = {
-    INTRO_END: 16.0,      // 00:16 Bメロ「チカチカ 衝突する思考の端」
-    CHORUS_1: 31.0,       // 00:31 サビ1「ピンクの血管 脈打つ心音」
-    INTERLUDE_1: 46.0,    // 00:46 間奏1 (Ah〜ロングトーン & 覚醒パレットB)
-    VERSE_2: 60.0,        // 01:00 2番Aメロ「紫の幻想・夜更けの黒」
-    CHORUS_2: 86.0,       // 01:26 サビ2〜ソロ
-    MODULATION: 115.0,    // 01:55 ★ 転調「プツン 途切れる重低音〜午前6時の白」→ Stage 1 (HORIZON)
-    FINAL_CHORUS: 130.0,  // 02:10 ★ コーラス突入「ピンクの血管〜」→ Stage 2 (DRIP CHORUS)
-    OUTRO: 175.0          // 02:55 アウトロ余韻
+    BUILDUP_1: 16.0,      // 00:16 Bメロ
+    CHORUS_1: 31.0,       // 00:31 サビ1
+    VERSE_2: 60.0,        // 01:00 2番Aメロ（紫の幻想・夜更けの黒）
+    CHORUS_2: 86.0,       // 01:26 サビ2
+    MODULATION: 115.0,    // 01:55 ★ 転調（水平ライン開始）→ Stage 1 (HORIZON)
+    FINAL_CHORUS: 130.0,  // 02:10 ★ その後のコーラス（ドリップ重ね）→ Stage 2 (DRIP CHORUS)
+    OUTRO: 175.0          // 02:55 アウトロ
   };
 
   // =========================================================================
@@ -589,7 +588,7 @@
   const state = {
     uiMode: 0,
     visualStage: 0,        // 0: CHAOS, 1: HORIZON(転調), 2: DRIP CHORUS(大サビ)
-    currentSegment: '',    // タイムラインの現在セクション名
+    currentSegment: '',
     horizonBlend: 0.0,
     dripBlend: 0.0,
 
@@ -663,7 +662,6 @@
     if (newStage === 0) {
       if (state.uiMode === 0) setPalette(0, false);
     } else if (newStage === 1) {
-      // ★ 転調：水平線を意識した長く続くラインの世界へ切り替え
       if (!silent) state.horizonFlash = 1.0;
       state.camSpinVel = 0;
       state.targetCamRot = 0;
@@ -671,11 +669,9 @@
       state.targetCamX = 0;
       state.targetCamY = 0;
       initHorizonAgents();
-      // 転調直前のドリップや血管ラインをすっきりさせて水平ラインを際立たせる
       flowCtx.clearRect(0, 0, TEX_SIZE, TEX_SIZE);
       if (state.uiMode === 0) setPalette(2, false);
     } else if (newStage === 2) {
-      // ★ その後のコーラス：初期パターン復活 ＋ ドリップペインティングを重ねる
       if (!silent) {
         state.lightningFlash = 1.0;
         triggerCutin(0.35);
@@ -687,7 +683,6 @@
     }
   }
 
-  // タイムライン時間（秒）に応じた精密ディレクション
   function updateTimelineDirector(tSec) {
     let seg = 'INTRO';
     if (tSec >= TIMELINE.OUTRO) seg = 'OUTRO';
@@ -695,19 +690,17 @@
     else if (tSec >= TIMELINE.MODULATION) seg = 'MODULATION';
     else if (tSec >= TIMELINE.CHORUS_2) seg = 'CHORUS_2';
     else if (tSec >= TIMELINE.VERSE_2) seg = 'VERSE_2';
-    else if (tSec >= TIMELINE.INTERLUDE_1) seg = 'INTERLUDE_1';
     else if (tSec >= TIMELINE.CHORUS_1) seg = 'CHORUS_1';
-    else if (tSec >= TIMELINE.INTRO_END) seg = 'BUILDUP_1';
+    else if (tSec >= TIMELINE.BUILDUP_1) seg = 'BUILDUP_1';
 
     if (seg === state.currentSegment) return;
     const prevSeg = state.currentSegment;
     state.currentSegment = seg;
 
-    // 2周目（または0秒付近へ巻き戻し）
     if (seg === 'INTRO' && (prevSeg === 'OUTRO' || prevSeg === 'FINAL_CHORUS' || prevSeg === 'MODULATION')) {
       resetSurface();
       enterVisualStage(0, true);
-      if (state.uiMode === 0) setPalette(2, false); // 静かな吐息イントロは白基調から始まる
+      if (state.uiMode === 0) setPalette(2, false);
       return;
     }
 
@@ -718,32 +711,26 @@
         break;
       case 'BUILDUP_1':
         enterVisualStage(0, true);
-        if (state.uiMode === 0) setPalette(0, true);
+        if (state.uiMode === 0) setPalette(0, false);
         break;
       case 'CHORUS_1':
         enterVisualStage(0, true);
         if (state.uiMode === 0) setPalette(0, true);
         triggerBlobExplosion(1.2);
         break;
-      case 'INTERLUDE_1':
-        enterVisualStage(0, true);
-        if (state.uiMode === 0) setPalette(1, true); // Ah〜間奏でネオンイエロー覚醒パレット
-        break;
       case 'VERSE_2':
         enterVisualStage(0, true);
-        if (state.uiMode === 0) setPalette(1, false); // 2番「紫の幻想・夜更けの黒」
+        if (state.uiMode === 0) setPalette(1, false);
         break;
       case 'CHORUS_2':
         enterVisualStage(0, true);
-        if (state.uiMode === 0) setPalette(0, true); // サビ2でカオス爆発
+        if (state.uiMode === 0) setPalette(0, true);
         triggerBlobExplosion(1.25);
         break;
       case 'MODULATION':
-        // ★ 01:55 転調「プツン 途切れる重低音」→ 水平ライン世界へルール変更
         enterVisualStage(1, false);
         break;
       case 'FINAL_CHORUS':
-        // ★ 02:10 その後のコーラス「ピンクの血管〜」→ 初期パターン＋ドリップペインティング
         enterVisualStage(2, false);
         break;
       case 'OUTRO':
@@ -753,7 +740,7 @@
   }
 
   // =========================================================================
-  // 3. DYNAMIC ORGANIC CLAY BLOBS (Stage 0 & Stage 2)
+  // 3. DYNAMIC ORGANIC CLAY BLOBS
   // =========================================================================
   const NUM_BLOBS = 8;
   const blobs = [];
@@ -837,7 +824,7 @@
         desiredR *= 0.65;
       }
       desiredR *= stageVisibility;
-      b.radius += (desiredR - b.radius) * Math.min(1, dt * 7.5);
+      b.radius += (desiredR - b.radius) * Math.min(1, dt * 8.5);
 
       blobUniformVec4[i * 4 + 0] = (b.x - 0.5) * 2.0;
       blobUniformVec4[i * 4 + 1] = (0.5 - b.y) * 2.0;
@@ -874,7 +861,6 @@
   flowScratchCanvas.height = TEX_SIZE;
   const flowScratchCtx = flowScratchCanvas.getContext('2d');
 
-  // --- A. 通常＆ロングトーン血管ライン (Stage 0 & 2) ---
   const MAX_FLOW_AGENTS = 44;
   const flowAgents = [];
 
@@ -894,7 +880,6 @@
     }
   }
 
-  // --- B. 転調後：水平感を意識した長く続くライン (Stage 1) ---
   const MAX_HORIZON_AGENTS = 30;
   const horizonAgents = [];
 
@@ -916,7 +901,6 @@
     }
   }
 
-  // --- C. 大サビ用：ドリップペインティング粒子 (Stage 2) ---
   const MAX_DRIPS = 36;
   const activeDrips = [];
 
@@ -1119,7 +1103,7 @@
     if (Math.random() < (state.visualStage === 1 ? 0.65 : 0.30)) {
       paintCtx.save();
       paintCtx.globalCompositeOperation = 'destination-out';
-      paintCtx.fillStyle = state.visualStage === 1 ? 'rgba(0, 0, 0, 0.065)' : 'rgba(0, 0, 0, 0.014)';
+      paintCtx.fillStyle = state.visualStage === 1 ? 'rgba(0, 0, 0, 0.08)' : 'rgba(0, 0, 0, 0.014)';
       paintCtx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
       paintCtx.restore();
 
@@ -1127,9 +1111,7 @@
       heightCtx.fillRect(0, 0, TEX_SIZE, TEX_SIZE);
     }
 
-    // =====================================================================
-    // STAGE 1: 水平感を意識した長く長く続くラインの世界 (HORIZON RULE)
-    // =====================================================================
+    // STAGE 1: 水平感を意識した長く長く続くラインの世界
     if (state.visualStage === 1) {
       if (Math.random() < 0.45) {
         flowScratchCtx.clearRect(0, 0, TEX_SIZE, TEX_SIZE);
@@ -1185,9 +1167,7 @@
       return;
     }
 
-    // =====================================================================
-    // STAGE 0 & STAGE 2: 血管・奔流ライン＋スクラッチ＋ドリップペインティング
-    // =====================================================================
+    // STAGE 0 & 2: 血管・奔流ライン＋スクラッチ＋ドリップペインティング
     if (vocalSustain < 0.24) {
       flowScratchCtx.clearRect(0, 0, TEX_SIZE, TEX_SIZE);
       flowScratchCtx.globalAlpha = 0.87;
@@ -1334,9 +1314,7 @@
       heightCtx.restore();
     }
 
-    // =====================================================================
-    // STAGE 2 専用：ドリップペインティングを重ねる
-    // =====================================================================
+    // STAGE 2: ドリップペインティングを重ねる
     if (state.visualStage === 2) {
       if (beatImpulse > 0.74) {
         spawnActionDripBurst(2);
@@ -1414,10 +1392,10 @@
 
   function updateCamera(dt) {
     const targetHorizon = state.visualStage === 1 ? 1.0 : 0.0;
-    state.horizonBlend += (targetHorizon - state.horizonBlend) * Math.min(1, dt * 4.5);
+    state.horizonBlend += (targetHorizon - state.horizonBlend) * Math.min(1, dt * 10.0);
 
     const targetDrip = state.visualStage === 2 ? 1.0 : 0.0;
-    state.dripBlend += (targetDrip - state.dripBlend) * Math.min(1, dt * 4.5);
+    state.dripBlend += (targetDrip - state.dripBlend) * Math.min(1, dt * 10.0);
 
     if (state.visualStage === 1) {
       state.camSpinVel = 0;
@@ -1886,8 +1864,8 @@
 
       mediaEl.addEventListener('error', () => {
         state.presetError = true;
-        trackNameEl.textContent = 'AUDIO NOT FOUND — CHECK URL';
-        startCaption.textContent = 'AUDIO LOAD ERROR // CHECK URL';
+        trackNameEl.textContent = 'AUDIO LOAD ERROR — CHECK URL/NETWORK';
+        startCaption.textContent = 'AUDIO LOAD ERROR';
       });
     }
   }
@@ -1960,13 +1938,11 @@
 
   function updateTimeLabel() {
     if (mediaEl && isFinite(mediaEl.duration)) {
-      timeLabelEl.textContent = `${formatTime(mediaEl.currentTime)} / ${formatTime(mediaEl.duration)}`;
+      const cur = mediaEl.currentTime;
+      timeLabelEl.textContent = `${formatTime(cur)} / ${formatTime(mediaEl.duration)}`;
       if (!state.isSeeking) {
-        seekBar.value = Math.floor((mediaEl.currentTime / mediaEl.duration) * 1000);
-      }
-      // タイムラインディレクターを実行（曲の再生位置に完全同期）
-      if (state.isPlaying) {
-        updateTimelineDirector(mediaEl.currentTime);
+        seekBar.value = Math.floor((cur / mediaEl.duration) * 1000);
+        updateTimelineDirector(cur);
       }
     } else {
       timeLabelEl.textContent = '00:00 / 00:00';
@@ -2121,6 +2097,11 @@
 
   playPauseBtn.addEventListener('click', togglePlayPause);
 
+  // シークバー操作の安全なロック＆解除
+  seekBar.addEventListener('pointerdown', () => {
+    state.isSeeking = true;
+  });
+
   seekBar.addEventListener('input', () => {
     state.isSeeking = true;
     if (mediaEl && isFinite(mediaEl.duration)) {
@@ -2129,14 +2110,19 @@
     }
   });
 
-  seekBar.addEventListener('change', () => {
+  const commitSeek = () => {
+    if (!state.isSeeking) return;
     if (mediaEl && isFinite(mediaEl.duration)) {
       const targetTime = (seekBar.value / 1000) * mediaEl.duration;
       mediaEl.currentTime = targetTime;
       updateTimelineDirector(targetTime);
     }
     state.isSeeking = false;
-  });
+  };
+
+  seekBar.addEventListener('change', commitSeek);
+  window.addEventListener('pointerup', commitSeek);
+  seekBar.addEventListener('blur', commitSeek);
 
   function setUIMode(modeNum) {
     state.uiMode = modeNum;
@@ -2186,8 +2172,9 @@
 
     const stageLabels = ['I. CHAOS', 'II. HORIZON', 'III. DRIP CHORUS'];
     const tempVal = (36.5 + state.bass * 2.4).toFixed(1);
+    const secStr = mediaEl ? mediaEl.currentTime.toFixed(1) : '0.0';
     const flowTag = state.vocalSustain > 0.32 ? ' // FLOW' : '';
-    tempReadout.textContent = `${tempVal}℃ // ${stageLabels[state.visualStage]}${flowTag}`;
+    tempReadout.textContent = `${tempVal}℃ // ${secStr}s // ${stageLabels[state.visualStage]}${flowTag}`;
 
     if (gl && program) {
       gl.activeTexture(gl.TEXTURE0);
